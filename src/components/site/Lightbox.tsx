@@ -52,17 +52,22 @@ export function Lightbox({ items, index, onClose, onIndexChange }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label={item.caption}
-      className="fixed inset-0 z-100 flex flex-col items-center justify-center bg-black/85 backdrop-blur-md"
+      className="fixed inset-0 z-100 flex flex-col items-center justify-center bg-[#050A14]/95 backdrop-blur-md"
       onClick={onClose}
     >
-      <button
-        type="button"
-        aria-label="Close"
-        onClick={onClose}
-        className="absolute top-4 right-4 rounded-full bg-white/15 p-2 text-white transition hover:bg-white/25"
-      >
-        <X className="h-6 w-6" />
-      </button>
+      <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 py-4 sm:px-6">
+        <span className="rounded-md border border-white/12 bg-white/[0.06] px-3 py-1 text-xs font-medium text-[#CBD5E1]">
+          {index + 1} / {items.length}
+        </span>
+        <button
+          type="button"
+          aria-label="Close"
+          onClick={onClose}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/[0.08] text-white transition-colors hover:bg-white/20"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
 
       {items.length > 1 && (
         <>
@@ -73,9 +78,9 @@ export function Lightbox({ items, index, onClose, onIndexChange }: Props) {
               e.stopPropagation();
               go(-1);
             }}
-            className="absolute left-2 rounded-full bg-white/15 p-2 text-white transition hover:bg-white/25 sm:left-6 sm:p-3"
+            className="absolute left-3 inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/15 bg-[#0B1324]/80 text-white transition-colors hover:border-[#EAB348]/50 hover:bg-[#131F36] sm:left-6"
           >
-            <ChevronLeft className="h-6 w-6" />
+            <ChevronLeft className="h-5 w-5" />
           </button>
           <button
             type="button"
@@ -84,15 +89,15 @@ export function Lightbox({ items, index, onClose, onIndexChange }: Props) {
               e.stopPropagation();
               go(1);
             }}
-            className="absolute right-2 rounded-full bg-white/15 p-2 text-white transition hover:bg-white/25 sm:right-6 sm:p-3"
+            className="absolute right-3 inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/15 bg-[#0B1324]/80 text-white transition-colors hover:border-[#EAB348]/50 hover:bg-[#131F36] sm:right-6"
           >
-            <ChevronRight className="h-6 w-6" />
+            <ChevronRight className="h-5 w-5" />
           </button>
         </>
       )}
 
       <figure
-        className="flex max-h-[85vh] w-full max-w-5xl flex-col items-center gap-4 px-4"
+        className="flex max-h-[84vh] w-full max-w-5xl flex-col items-center gap-4 px-4"
         onClick={(e) => e.stopPropagation()}
         onTouchStart={(e) => {
           if (e.touches.length === 2) {
@@ -119,10 +124,10 @@ export function Lightbox({ items, index, onClose, onIndexChange }: Props) {
           key={item.id}
           src={item.url}
           alt={item.caption}
-          className="max-h-[70vh] w-auto rounded-2xl object-contain shadow-2xl transition-transform duration-300"
+          className="max-h-[70vh] w-auto rounded-xl border border-white/12 object-contain shadow-2xl transition-transform duration-300"
           style={{ transform: `scale(${zoom})` }}
         />
-        <figcaption className="rounded-full bg-white/12 px-5 py-2 text-center text-sm font-medium text-white">
+        <figcaption className="rounded-lg border border-white/12 bg-[#111C33]/90 px-4 py-2 text-center text-sm font-medium text-[#F4F7FB]">
           {item.caption}
         </figcaption>
       </figure>
