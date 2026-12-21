@@ -49,7 +49,7 @@ export function Hero() {
 
             <h1 className="mt-6 font-display text-3xl leading-[1.13] font-bold tracking-[-0.03em] text-[#F4F7FB] sm:text-4xl lg:text-[3.1rem]">
               Bhartiya Vidyapeeth,{" "}
-              <span className="text-[#EAB348]">Playway School</span>
+              <span className="text-[#EAB348]">Playway School </span>
             </h1>
 
             <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-[#B4C2D9] sm:text-base">

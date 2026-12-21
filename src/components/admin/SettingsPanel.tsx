@@ -3,6 +3,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Save, Upload } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  ensureGalleryBucket,
+  GALLERY_BUCKET,
+  isBucketNotFoundError,
+} from "@/lib/gallery.functions";
 import { logoAsset as bundledLogo } from "@/lib/images";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -102,9 +107,21 @@ export function SettingsPanel() {
     }
     setUploading(true);
     const path = `branding/logo-${Date.now()}-${file.name.replace(/[^\w.-]/g, "_")}`;
-    const { error } = await supabase.storage
-      .from("gallery")
+    let { error } = await supabase.storage
+      .from(GALLERY_BUCKET)
       .upload(path, file, { cacheControl: "31536000", upsert: false });
+    if (error && isBucketNotFoundError(error.message)) {
+      try {
+        await ensureGalleryBucket();
+        ({ error } = await supabase.storage
+          .from(GALLERY_BUCKET)
+          .upload(path, file, { cacheControl: "31536000", upsert: false }));
+      } catch (bucketErr) {
+        setUploading(false);
+        toast.error(bucketErr instanceof Error ? bucketErr.message : error.message);
+        return;
+      }
+    }
     setUploading(false);
     if (error) {
       toast.error(error.message);

@@ -1,10 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { requireServerEnv } from "@/lib/env";
 
+export const GALLERY_BUCKET = "gallery";
+
 export type GalleryItem = { id: string; url: string; caption: string };
+
+/** Matches Supabase Storage missing-bucket errors across SDK/API versions. */
+export function isBucketNotFoundError(message?: string | null): boolean {
+  return /bucket.*not\s*found|no\s*bucket\s*found/i.test(message ?? "");
+}
 
 function publicClient() {
   const key = requireServerEnv("SUPABASE_PUBLISHABLE_KEY");
@@ -24,6 +32,35 @@ function publicClient() {
   });
 }
 
+/**
+ * Admin-only helper that ensures the private `gallery` Supabase Storage bucket exists.
+ * Preserves existing RLS policies: the browser still performs the actual upload with
+ * the authenticated admin session; this only provisions the missing bucket on demand.
+ */
+export const ensureGalleryBucket = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: role, error: roleErr } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .eq("role", "admin")
+      .maybeSingle();
+    if (roleErr || !role) throw new Error("Forbidden");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: existing, error: getErr } = await supabaseAdmin.storage.getBucket(GALLERY_BUCKET);
+    if (existing && !getErr) return { created: false };
+
+    const { error: createErr } = await supabaseAdmin.storage.createBucket(GALLERY_BUCKET, {
+      public: false,
+    });
+    if (createErr && !/already\s*exists/i.test(createErr.message)) {
+      throw new Error(createErr.message);
+    }
+    return { created: true };
+  });
+
 /** Public gallery feed. Signs private storage uploads, passes CDN images through. */
 export const getGallery = createServerFn({ method: "GET" }).handler(
   async (): Promise<GalleryItem[]> => {
@@ -41,7 +78,7 @@ export const getGallery = createServerFn({ method: "GET" }).handler(
     const signed: Record<string, string> = {};
     if (toSign.length > 0) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data: urls } = await supabaseAdmin.storage.from("gallery").createSignedUrls(
+      const { data: urls } = await supabaseAdmin.storage.from(GALLERY_BUCKET).createSignedUrls(
         toSign.map((r) => r.storage_path as string),
         60 * 60 * 6,
       );

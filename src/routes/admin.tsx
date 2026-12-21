@@ -46,6 +46,11 @@ import {
   type LectureClass,
   type SchoolClass,
 } from "@/lib/school";
+import {
+  ensureGalleryBucket,
+  GALLERY_BUCKET,
+  isBucketNotFoundError,
+} from "@/lib/gallery.functions";
 import { createStudent, deleteStudent, updateStudent } from "@/lib/students.functions";
 
 export const Route = createFileRoute("/admin")({
@@ -278,32 +283,81 @@ function AdminPanel() {
 
   return (
     <div className="min-h-screen bg-sky-soft">
-      <header className="glass-card sticky top-0 z-40 border-b border-border">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
+      <header className="glass-card sticky top-0 z-40 border-b border-border shadow-xs">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             <img
               src={logo.url}
               alt={`${SCHOOL.name} logo`}
-              className="h-10 w-10 rounded-full object-contain"
+              width={40}
+              height={40}
+              className="h-10 w-10 shrink-0 rounded-full bg-white object-contain p-0.5 ring-1 ring-border"
             />
-            <p className="text-sm font-semibold text-primary-deep">Admin Panel</p>
+            <div className="min-w-0">
+              <p className="truncate font-display text-sm font-semibold leading-tight text-primary-deep sm:text-base">
+                Admin Panel
+              </p>
+              <p className="hidden truncate text-xs text-muted-foreground sm:block">
+                {SCHOOL.name}
+              </p>
+            </div>
           </div>
-          <Button variant="outline" size="sm" className="rounded-full" onClick={signOut}>
-            <LogOut className="mr-1 h-4 w-4" /> Logout
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0 rounded-lg border-border bg-white text-foreground hover:bg-muted"
+            onClick={signOut}
+          >
+            <LogOut className="mr-1.5 h-4 w-4" /> Logout
           </Button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        <Tabs defaultValue="students">
-          <TabsList className="flex w-full flex-wrap justify-start">
-            <TabsTrigger value="students">Students</TabsTrigger>
-            <TabsTrigger value="fees">Fee Settings</TabsTrigger>
-            <TabsTrigger value="learning">Today's Learning</TabsTrigger>
-            <TabsTrigger value="homework">Homework</TabsTrigger>
-            <TabsTrigger value="gallery">Gallery</TabsTrigger>
-            <TabsTrigger value="lectures">Lectures</TabsTrigger>
-            <TabsTrigger value="settings">Settings</TabsTrigger>
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <Tabs defaultValue="students" className="space-y-6">
+          <TabsList className="flex h-auto min-h-11 w-full flex-wrap items-center justify-start gap-1.5 rounded-xl border border-border bg-card p-1.5 shadow-xs">
+            <TabsTrigger
+              value="students"
+              className="rounded-lg px-3.5 py-2 text-xs font-medium sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              Students
+            </TabsTrigger>
+            <TabsTrigger
+              value="fees"
+              className="rounded-lg px-3.5 py-2 text-xs font-medium sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              Fee Settings
+            </TabsTrigger>
+            <TabsTrigger
+              value="learning"
+              className="rounded-lg px-3.5 py-2 text-xs font-medium sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              Today's Learning
+            </TabsTrigger>
+            <TabsTrigger
+              value="homework"
+              className="rounded-lg px-3.5 py-2 text-xs font-medium sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              Homework
+            </TabsTrigger>
+            <TabsTrigger
+              value="gallery"
+              className="rounded-lg px-3.5 py-2 text-xs font-medium sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              Gallery
+            </TabsTrigger>
+            <TabsTrigger
+              value="lectures"
+              className="rounded-lg px-3.5 py-2 text-xs font-medium sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              Lectures
+            </TabsTrigger>
+            <TabsTrigger
+              value="settings"
+              className="rounded-lg px-3.5 py-2 text-xs font-medium sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
+              Settings
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="students" className="mt-6 space-y-6">
@@ -542,9 +596,22 @@ function AdminPanel() {
                     const file = e.target.files?.[0];
                     if (!file) return;
                     const path = `${Date.now()}-${file.name.replace(/[^\w.-]/g, "_")}`;
-                    const { error } = await supabase.storage.from("gallery").upload(path, file);
+                    let { error } = await supabase.storage.from(GALLERY_BUCKET).upload(path, file);
+                    if (error && isBucketNotFoundError(error.message)) {
+                      try {
+                        await ensureGalleryBucket();
+                        ({ error } = await supabase.storage.from(GALLERY_BUCKET).upload(path, file));
+                      } catch (bucketErr) {
+                        toast.error(
+                          bucketErr instanceof Error ? bucketErr.message : error.message,
+                        );
+                        e.target.value = "";
+                        return;
+                      }
+                    }
                     if (error) {
                       toast.error(error.message);
+                      e.target.value = "";
                       return;
                     }
                     const caption =
